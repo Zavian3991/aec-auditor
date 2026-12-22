@@ -3,10 +3,20 @@ from decimal import Decimal
 from typing import Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+def _clean_currency(v: object) -> object:
+    if isinstance(v, str):
+        return v.replace("$", "").replace(",", "").strip()
+    return v
+
 
 class LineItem(BaseModel):
-    description: str = Field(min_length=1)
+    description: str
     amount: Decimal = Field(gt=0)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def sanitize_amount(cls, v: object) -> object:
+        return _clean_currency(v)
 
 
 class ConsultantInvoice(BaseModel):
@@ -21,6 +31,11 @@ class ConsultantInvoice(BaseModel):
     @classmethod
     def clean_code(cls, v: str) -> str:
         return v.strip().upper()
+
+    @field_validator("total_amount", mode="before")
+    @classmethod
+    def sanitize_total(cls, v: object) -> object:
+        return _clean_currency(v)
 
 
 class COICertificate(BaseModel):
